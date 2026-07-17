@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Premium Streaming Web Player</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    <!-- FontAwesome İkon Kütüphanesi -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #0f111a;
+            --bg-sidebar: #151824;
+            --bg-card: #1e2235;
+            --bg-card-hover: #282e48;
+            --text-main: #f8f9fa;
+            --text-muted: #8b9bb4;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --border-color: #2a2f45;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sol Playlist Bölümü */
+        #playlist {
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px 15px;
+        }
+
+        /* Sağ İçerik Bölümü */
+        #main-content {
+            height: 100vh;
+            overflow-y: auto;
+            padding: 20px 30px;
+        }
+
+        /* Video Oynatıcı Konteyneri */
+        .video-container {
+            background-color: #000;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        #videoPlayer {
+            width: 100%;
+            aspect-ratio: 16/9;
+            display: block;
+        }
+
+        /* Kart Yapısı (Giriş Paneli vb.) */
+        .custom-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        /* Form Elemanları */
+        .form-control {
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            color: var(--text-main) !important;
+            border-radius: 8px;
+            padding: 10px 15px;
+        }
+
+        .form-control:focus {
+            background-color: var(--bg-main);
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+        }
+
+        .form-control::placeholder {
+            color: #526484;
+        }
+
+        /* Butonlar */
+        .btn-primary {
+            background-color: var(--accent-color);
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            padding: 10px 20px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-outline-secondary {
+            border-color: var(--border-color);
+            color: var(--text-muted);
+            border-radius: 8px;
+        }
+
+        .btn-outline-secondary:hover {
+            background-color: var(--bg-card-hover);
+            color: var(--text-main);
+            border-color: var(--text-muted);
+        }
+
+        /* Akordeon Kategori Listesi */
+        .accordion {
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-top: 10px;
+            padding-right: 5px;
+        }
+
+        /* Scrollbar Özelleştirme */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        .accordion-item {
+            background-color: transparent;
+            border: none;
+            margin-bottom: 8px;
+        }
+
+        .accordion-button {
+            background-color: var(--bg-card) !important;
+            color: var(--text-main) !important;
+            border: 1px solid var(--border-color) !important;
+            border-radius: 8px !important;
+            padding: 12px 15px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .accordion-button:not(.collapsed) {
+            border-color: var(--accent-color) !important;
+            box-shadow: none;
+        }
+
+        .accordion-button::after {
+            filter: invert(1);
+        }
+
+        .accordion-body {
+            padding: 8px 0;
+            background-color: transparent;
+        }
+
+        /* Kanal Kartları */
+        .channel {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            background-color: rgba(255, 255, 255, 0.02);
+            border: 1px solid transparent;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+
+        .channel:hover {
+            background-color: var(--bg-card-hover);
+            border-color: var(--border-color);
+            transform: translateX(3px);
+        }
+
+        .channel.active-channel {
+            background-color: rgba(59, 130, 246, 0.15);
+            border-color: var(--accent-color);
+        }
+
+        .tv-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            object-fit: cover;
+            background-color: #fff;
+            padding: 2px;
+            flex-shrink: 0;
+        }
+
+        .tv-logo-placeholder {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            background-color: var(--bg-card-hover);
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .channel-name {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-truncate: ellipsis;
+        }
+
+        /* Son İzlenenler (Recent) */
+        .recent-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px;
+            min-width: 160px;
+            max-width: 180px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .recent-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent-color);
+        }
+
+        /* Modallar */
+        .modal-content {
+            background-color: var(--bg-sidebar);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 16px;
+        }
+
+        .modal-header, .modal-footer {
+            border-color: var(--border-color);
+        }
+
+        .btn-close {
+            filter: invert(1);
+        }
+
+        /* Uyarı Bildirimi (Billed Msg) */
+        .billed-msg {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: var(--accent-color);
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+            z-index: 9999;
+        }
+
+        /* Mobil Ekran Düzenlemeleri */
+        @media (max-width: 768px) {
+            body {
+                overflow: auto;
+            }
+            #playlist, #main-content {
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid h-100 p-0">
+        <div class="row g-0 h-100">
+            
+            <!-- SOL MENÜ: ARAMA, KATEGORİLER VE KANALLAR -->
+            <div class="col-md-3 col-lg-2" id="playlist">
+                <!-- Logo / Başlık -->
+                <div class="d-flex align-items-center mb-3 gap-2">
+                    <i class="fa-solid fa-circle-play text-primary fs-3"></i>
+                    <h5 class="m-0 fw-bold tracking-tight">CINEPLAY</h5>
+                </div>
+
+                <!-- Arama Kutusu -->
+                <div class="position-relative mb-3">
+                    <input type="text" id="searchInput" class="form-control ps-4" placeholder="Search channel or category...">
+                    <i class="fa-solid fa-magnifying-glass position-absolute text-muted" style="left: 12px; top: 14px; font-size: 0.85rem;"></i>
+                </div>
+
+                <div class="text-muted small mb-2 d-none" id="channel-placeholder">No channels loaded</div>
+                
+                <!-- Akordeon Kategori Menüsü -->
+                <div class="accordion" id="categoryAccordion">
+                    <!-- JS ile dinamik doldurulacak -->
+                </div>
+            </div>
+
+            <!-- SAĞ ALAN: OYNATICI VE KONTROLLER -->
+            <div class="col-md-9 col-lg-10" id="main-content">
+                
+                <!-- Üst Giriş ve Kontrol Paneli -->
+                <div class="custom-card mb-4 shadow-sm">
+                    <div class="row align-items-center g-3">
+                        <div class="col-lg-6">
+                            <div class="input-group">
+                                <input type="text" id="m3uURL" class="form-control" placeholder="Paste M3U Playlist URL here...">
+                                <button id="loadM3U" class="btn btn-primary"><i class="fa-solid fa-cloud-arrow-down me-1"></i> Load</button>
+                            </div>
+                        </div>
+                        <div class="col-lg-6 d-flex justify-content-lg-end gap-2 flex-wrap">
+                            <label for="m3uFileInput" class="btn btn-outline-secondary m-0 d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-file-import"></i> 
+                                <span id="fileName">Load local M3U file</span>
+                            </label>
+                            <input type="file" id="m3uFileInput" accept=".m3u,.m3u8" style="display: none;">
+
+                            <button class="btn btn-dark" data-bs-toggle="modal" data-bs-target="#xtreamModal">
+                                <i class="fa-solid fa-server me-1"></i> Xtream API
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Video Oynatıcı Alanı -->
+                <div class="video-container mb-4">
+                    <video id="videoPlayer" controls autoplay muted class="d-none"></video>
+                </div>
+
+                <!-- Son İzlenenler (Recent) -->
+                <div class="col-12 mt-4 d-none" id="recentPlayedSection">
+                    <h6 class="fw-bold mb-3 text-muted text-uppercase tracking-wider" style="font-size: 0.75rem;"><i class="fa-solid fa-clock-rotate-left me-1"></i> Continue Watching</h6>
+                    <div id="recentPlayedList" class="d-flex gap-3 overflow-x-auto pb-2">
+                        <!-- JS ile doldurulacak -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="billedMsg" class="billed-msg d-none"></div>
+
+    <!-- Xtream API Giriş Penceresi (Modal) -->
+    <div class="modal fade" id="xtreamModal" tabindex="-1" aria-labelledby="xtreamModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content shadow-lg">
+                <div class="modal-header">
+                    <h6 class="modal-title fw-bold" id="xtreamModalLabel"><i class="fa-solid fa-server me-2 text-primary"></i>Xtream Codes Authentication</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="xtreamServer" class="form-label text-muted small">Server URL</label>
+                        <input type="text" class="form-control" id="xtreamServer" placeholder="http://example.com:8080">
+                    </div>
+                    <div class="mb-3">
+                        <label for="xtreamUser" class="form-label text-muted small">Username</label>
+                        <input type="text" class="form-control" id="xtreamUser" placeholder="Your Username">
+                    </div>
+                    <div class="mb-3">
+                        <label for="xtreamPass" class="form-label text-muted small">Password</label>
+                        <input type="password" class="form-control" id="xtreamPass" placeholder="Your Password">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="loadFromXtream()">Connect & Stream</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scriptler -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous">
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/shaka-player/4.3.0/shaka-player.compiled.js"></script>
+    <script>
+        let playlistItems = [];
+        let player = null;
+        let recentPlayed = [];
+        let activeChannelUrl = "";
+
+        document.addEventListener("DOMContentLoaded", function() {
+            const videoPlayer = document.getElementById("videoPlayer");
+            const loadM3UButton = document.getElementById("loadM3U");
+            const m3uURLInput = document.getElementById("m3uURL");
+            const billedMsgElement = document.getElementById("billedMsg");
+            const searchInput = document.getElementById("searchInput");
+            const channelPlaceholder = document.getElementById("channel-placeholder");
+            const m3uFileInput = document.getElementById("m3uFileInput");
+            const fileNameSpan = document.getElementById("fileName");
+
+            // URL Parametre Kontrolü
+            var urlParams = new URLSearchParams(window.location.search);
+            var playlistParam = urlParams.get('playlist');
+            if (playlistParam != null) {
+                localStorage.setItem("m3uPlaylistURL", playlistParam);
+            }
+
+            const savedPlaylistURL = localStorage.getItem("m3uPlaylistURL");
+            if (savedPlaylistURL) {
+                m3uURLInput.value = savedPlaylistURL;
+                setTimeout(function() {
+                    loadM3UButton.click();
+                }, 500);
+            }
+
+            loadRecentPlayed();
+
+            // Dosya Seçimi Tetiklendiğinde
+            m3uFileInput.addEventListener("change", function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                fileNameSpan.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const content = evt.target.result;
+                    processPlaylistData(content);
+                };
+                reader.readAsText(file);
+            });
+
+            // Butona Tıklandığında M3U Çekme
+            loadM3UButton.addEventListener("click", () => {
+                const m3uURL = m3uURLInput.value;
+                localStorage.setItem("m3uPlaylistURL", m3uURL);
+
+                fetch(m3uURL)
+                    .then(response => response.text())
+                    .then(data => {
+                        processPlaylistData(data);
+                    })
+                    .catch(error => {
+                        alert("CORS or Connection Error! Try using the 'Load local M3U file' option.");
+                        console.error("Error loading M3U URL:", error);
+                    });
+            });
+
+            // M3U Verisini İşle ve Listele
+            function processPlaylistData(data) {
+                videoPlayer.innerHTML = ''; 
+                clearPlaylist();
+
+                const parsedPlaylist = parseM3U(data);
+                playlistItems = parsedPlaylist.items;
+
+                renderCategorizedPlaylist(playlistItems);
+
+                if (playlistItems.length > 0) {
+                    channelPlaceholder.classList.add("d-none");
+                } else {
+                    channelPlaceholder.classList.remove("d-none");
+                }
+
+                if (parsedPlaylist.billedMsg) {
+                    billedMsgElement.textContent = parsedPlaylist.billedMsg;
+                    billedMsgElement.classList.remove("d-none");
+                } else {
+                    billedMsgElement.classList.add("d-none");
+                }
+            }
+
+            // Gelişmiş Arama Motoru
+            searchInput.addEventListener("input", () => {
+                const searchText = searchInput.value.trim().toLowerCase();
+
+                if (searchText === "") {
+                    renderCategorizedPlaylist(playlistItems);
+                    return;
+                }
+
+                const filteredItems = playlistItems.filter(item => {
+                    return (item && item.tvgName && item.tvgName.toLowerCase().includes(searchText)) || 
+                           (item && item.groupTitle && item.groupTitle.toLowerCase().includes(searchText));
+                });
+
+                renderCategorizedPlaylist(filteredItems, true);
+            });
+        });
+
+        // Kategorize Edilmiş Arayüz Oluşturucu
+        function renderCategorizedPlaylist(items, expandAll = false) {
+            const accordionContainer = document.getElementById("categoryAccordion");
+            accordionContainer.innerHTML = "";
+
+            if (items.length === 0) return;
+
+            const categories = {};
+            items.forEach(item => {
+                const categoryName = item.groupTitle || "General Channels";
+                if (!categories[categoryName]) {
+                    categories[categoryName] = [];
+                }
+                categories[categoryName].push(item);
+            });
+
+            let categoryIndex = 0;
+
+            for (const [categoryName, channels] of Object.entries(categories)) {
+                categoryIndex++;
+                const collapseId = `collapse_${categoryIndex}`;
+                const headingId = `heading_${categoryIndex}`;
+
+                const accordionItem = document.createElement("div");
+                accordionItem.className = "accordion-item";
+
+                const header = document.createElement("h2");
+                header.className = "accordion-header";
+                header.id = headingId;
+
+                const button = document.createElement("button");
+                button.className = `accordion-button ${expandAll ? "" : "collapsed"} d-flex justify-content-between align-items-center`;
+                button.type = "button";
+                button.setAttribute("data-bs-toggle", "collapse");
+                button.setAttribute("data-bs-target", `#${collapseId}`);
+                button.setAttribute("aria-expanded", expandAll ? "true" : "false");
+                button.setAttribute("aria-controls", collapseId);
+
+                button.innerHTML = `
+                    <span class="text-truncate" style="max-width: 80%;">${categoryName}</span>
+                    <span class="badge bg-primary rounded-pill ms-2" style="font-size: 0.7rem;">${channels.length}</span>
+                `;
+
+                header.appendChild(button);
+                accordionItem.appendChild(header);
+
+                const collapseDiv = document.createElement("div");
+                collapseDiv.id = collapseId;
+                collapseDiv.className = `accordion-collapse collapse ${expandAll ? "show" : ""}`;
+                collapseDiv.setAttribute("aria-labelledby", headingId);
+                collapseDiv.setAttribute("data-bs-parent", "#categoryAccordion");
+
+                const bodyDiv = document.createElement("div");
+                bodyDiv.className = "accordion-body";
+
+                channels.forEach((channel, idx) => {
+                    const channelDiv = document.createElement("div");
+                    channelDiv.className = "channel d-flex align-items-center gap-3";
+                    if (channel.source === activeChannelUrl) {
+                        channelDiv.classList.add("active-channel");
+                    }
+                    
+                    // Logo veya Placeholder İkon Yerleştirici
+                    if (channel.tvgLogo) {
+                        const logoImg = document.createElement("img");
+                        logoImg.src = channel.tvgLogo;
+                        logoImg.className = "tv-logo";
+                        logoImg.onerror = function() {
+                            this.outerHTML = '<div class="tv-logo-placeholder"><i class="fa-solid fa-tv"></i></div>';
+                        };
+                        channelDiv.appendChild(logoImg);
+                    } else {
+                        const placeholder = document.createElement("div");
+                        placeholder.className = "tv-logo-placeholder";
+                        placeholder.innerHTML = '<i class="fa-solid fa-tv"></i>';
+                        channelDiv.appendChild(placeholder);
+                    }
+
+                    const channelNameSpan = document.createElement("span");
+                    channelNameSpan.className = "channel-name text-truncate";
+                    channelNameSpan.textContent = channel.tvgName || `Channel ${idx + 1}`;
+                    channelDiv.appendChild(channelNameSpan);
+
+                    channelDiv.addEventListener("click", () => {
+                        // Aktif kanal vurgusunu güncelle
+                        document.querySelectorAll('.channel').forEach(el => el.classList.remove('active-channel'));
+                        channelDiv.classList.add('active-channel');
+                        activeChannelUrl = channel.source;
+
+                        playChannel(channel);
+                    });
+
+                    bodyDiv.appendChild(channelDiv);
+                });
+
+                collapseDiv.appendChild(bodyDiv);
+                accordionItem.appendChild(collapseDiv);
+                accordionContainer.appendChild(accordionItem);
+            }
+        }
+
+        // Shaka Player Kanal Yükleyici ve Oynatıcı
+        async function playChannel(item) {
+            const videoPlayer = document.getElementById("videoPlayer");
+            clearErrorMessage();
+            try {
+                if (player !== null) {
+                    await player.destroy();
+                }
+
+                player = new shaka.Player(videoPlayer);
+                player.addEventListener('error', onPlayerError);
+
+                // ClearKey ve DRM Desteği
+                if (item.key) {
+                    if (item.key.license_type === 'clearkey' && item.key.license_key) {
+                        player.configure({
+                            drm: { servers: { 'org.w3.clearkey': item.key.license_key } }
+                        });
+                    } else if (item.key.key_id && item.key.key) {
+                        player.configure({
+                            drm: { clearKeys: { [item.key.key_id]: item.key.key } }
+                        });
+                    } else if (item.key.raw_key) {
+                        player.configure({
+                            drm: { clearKeys: item.key.raw_key }
+                        });
+                    }
+                }
+
+                await player.load(item.source);
+                videoPlayer.scrollIntoView({ behavior: 'smooth' });
+                videoPlayer.classList.remove("d-none");
+
+                saveRecentPlayed(item);
+            } catch (error) {
+                console.error('Shaka Player Exception:', error);
+                onPlayerError(error);
+                videoPlayer.classList.add("d-none");
+            }
+        }
+
+        function onPlayerError(error) {
+            console.error('Player error code:', error.code, 'details:', error);
+            clearErrorMessage();
+
+            const videoPlayer = document.getElementById("videoPlayer");
+            const errorMessage = document.createElement('div');
+            errorMessage.className = 'video-error-message mt-3 alert alert-danger border-0 shadow-sm';
+            errorMessage.style.borderRadius = '10px';
+            errorMessage.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-2"></i><strong>Oynatma Hatası:</strong> ${error.message || 'Kanal yayını şu anda yüklenemiyor veya desteklenmeyen format.'}`;
+            videoPlayer.parentNode.insertBefore(errorMessage, videoPlayer.nextSibling);
+        }
+
+        function clearErrorMessage() {
+            const existingErrorMessage = document.querySelector('.video-error-message');
+            if (existingErrorMessage) {
+                existingErrorMessage.remove();
+            }
+        }
+
+        // M3U Ayrıştırıcı
+        function parseM3U(content) {
+            const lines = content.split('\n');
+            const items = [];
+            let currentItem = null;
+            let billedMsg = '';
+
+            for (let line of lines) {
+                line = line.trim();
+
+                if (line.startsWith('#EXTM3U')) {
+                    const billedMsgMatch = line.match(/billed-msg="([^"]+)"/);
+                    if (billedMsgMatch) {
+                        billedMsg = billedMsgMatch[1];
+                    }
+                } else if (line.startsWith('#EXTINF:')) {
+                    currentItem = { tvgName: '', tvgLogo: '', groupTitle: '', source: '', key: null };
+
+                    const tvgIdMatch = line.match(/tvg-id="([^"]+)"/);
+                    if (tvgIdMatch) currentItem.tvgId = tvgIdMatch[1];
+
+                    const groupTitleMatch = line.match(/group-title="([^"]+)"/);
+                    if (groupTitleMatch) currentItem.groupTitle = groupTitleMatch[1];
+
+                    const tvgNameMatch = line.match(/tvg-name="([^"]+)"/);
+                    if (tvgNameMatch) {
+                        currentItem.tvgName = tvgNameMatch[1];
+                    } else {
+                        const lastCommaIndex = line.lastIndexOf(",");
+                        if (lastCommaIndex !== -1) {
+                            currentItem.tvgName = line.substring(lastCommaIndex + 1).trim();
+                        }
+                    }
+
+                    const tvgLogoMatch = line.match(/tvg-logo="([^"]+)"/);
+                    if (tvgLogoMatch) currentItem.tvgLogo = convertToHttps(tvgLogoMatch[1]);
+                } else if (line.startsWith('#KODIPROP:')) {
+                    if (currentItem) {
+                        const keyInfo = extractKey(line);
+                        if (keyInfo) {
+                            if (!currentItem.key) currentItem.key = {};
+                            Object.assign(currentItem.key, keyInfo);
+                        }
+                    }
+                } else if (line.length > 0 && !line.startsWith('#')) {
+                    if (currentItem) {
+                        currentItem.source = convertToHttps(line);
+                        items.push(currentItem);
+                        currentItem = null;
+                    }
+                }
+            }
+            return { items, billedMsg };
+        }
+
+        function extractKey(line) {
+            const prefix = '#KODIPROP:inputstream.adaptive.license_key=';
+            if (!line.includes(prefix)) return null;
+            const extractedValue = line.substring(line.indexOf(prefix) + prefix.length);
+
+            try {
+                var json = JSON.parse(extractedValue);
+                if (json && json.keys.length > 0) {
+                    const KEY = base64ToHex(json.keys[0].k);
+                    const ID = base64ToHex(json.keys[0].kid);
+
+                    return {
+                        'key_id': ID,
+                        'key': KEY
+                    };
+                } else {
+                    return null;
+                }
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function base64ToHex(base64) {
+            if (base64.length > 0) {
+                const binary = atob(base64);
+                let hex = '';
+                for (let i = 0; i < binary.length; i++) {
+                    let char = binary.charCodeAt(i).toString(16);
+                    hex += (char.length === 1 ? '0' : '') + char;
+                }
+                return hex;
+            }
+            return base64;
+        }
+
+        function convertToHttps(url) {
+            return url.replace(/^http:/, 'https:');
+        }
+
+        function clearPlaylist() {
+            playlistItems = [];
+            document.getElementById("categoryAccordion").innerHTML = "";
+        }
+
+        // Xtream API Giriş Yönetimi
+        function loadFromXtream() {
+            const server = document.getElementById('xtreamServer').value.trim();
+            const user = document.getElementById('xtreamUser').value.trim();
+            const pass = document.getElementById('xtreamPass').value.trim();
+
+            if (!server || !user || !pass) {
+                alert("Lütfen tüm alanları doldurun!");
+                return;
+            }
+
+            const m3uUrl = `${server}/get.php?auth_username=${user}&auth_password=${pass}&output=ts&type=m3u_plus`;
+            
+            document.getElementById('m3uURL').value = m3uUrl;
+            const xtreamModal = bootstrap.Modal.getInstance(document.getElementById('xtreamModal'));
+            xtreamModal.hide();
+
+            document.getElementById('loadM3U').click();
+        }
+
+        // Son İzlenenler (Recent) Sistemi
+        function saveRecentPlayed(item) {
+            let recentPlayed = JSON.parse(localStorage.getItem("recentPlayed")) || [];
+            recentPlayed = recentPlayed.filter((entry) => entry.tvgId !== item.tvgId);
+            recentPlayed.unshift(item);
+            if (recentPlayed.length > 6) {
+                recentPlayed.pop();
+            }
+            localStorage.setItem("recentPlayed", JSON.stringify(recentPlayed));
+            loadRecentPlayed();
+        }
+
+        function getRecentPlayed() {
+            return JSON.parse(localStorage.getItem("recentPlayed")) || [];
+        }
+
+        function loadRecentPlayed() {
+            recentPlayed = getRecentPlayed();
+            const recentListContainer = document.getElementById("recentPlayedList");
+            recentListContainer.innerHTML = "";
+            
+            if (recentPlayed.length > 0) {
+                recentPlayed.forEach((item, idx) => {
+                    const div = document.createElement("div");
+                    div.className = "recent-card d-flex align-items-center gap-2";
+                    
+                    if (item.tvgLogo) {
+                        const img = document.createElement("img");
+                        img.src = item.tvgLogo;
+                        img.className = "tv-logo";
+                        img.onerror = function() {
+                            this.outerHTML = '<div class="tv-logo-placeholder"><i class="fa-solid fa-tv"></i></div>';
+                        };
+                        div.appendChild(img);
+                    } else {
+                        const placeholder = document.createElement("div");
+                        placeholder.className = "tv-logo-placeholder";
+                        placeholder.innerHTML = '<i class="fa-solid fa-tv"></i>';
+                        div.appendChild(placeholder);
+                    }
+                    
+                    const span = document.createElement("span");
+                    span.className = "channel-name text-truncate small fw-bold";
+                    span.textContent = item.tvgName || `Channel ${idx+1}`;
+                    div.appendChild(span);
+
+                    div.addEventListener("click", () => {
+                        activeChannelUrl = item.source;
+                        playChannel(item);
+                    });
+
+                    recentListContainer.appendChild(div);
+                });
+                document.getElementById("recentPlayedSection").classList.remove("d-none");
+            } else {
+                document.getElementById("recentPlayedSection").classList.add("d-none");
+            }
+        }
+    </script>
+</body>
+</html>
